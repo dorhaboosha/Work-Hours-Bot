@@ -4,7 +4,6 @@ import { prisma } from "@/config/PrismaClient";
 import app from "@/app";
 import bot from "@/bot/Bot";
 import { registerCommands } from "@/bot/BotCommands";
-import { startRecordRetentionJob } from "@/jobs/RecordRetentionJob";
 import { startSessionCleanup } from "@/bot/session/SessionStore";
 
 // Registered up front so any error surfacing before/during bootstrap is
@@ -22,7 +21,6 @@ process.on("uncaughtException", (err) => {
 
 registerCommands();
 
-const retentionJobHandle = startRecordRetentionJob();
 const sessionCleanupHandle = startSessionCleanup();
 
 const server = app.listen(Env.PORT, () => {
@@ -50,7 +48,6 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   }, SHUTDOWN_TIMEOUT_MS);
   forceExit.unref();
 
-  clearInterval(retentionJobHandle);
   clearInterval(sessionCleanupHandle);
 
   bot.stop(signal);

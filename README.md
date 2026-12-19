@@ -29,7 +29,7 @@ It was built as a backend-focused project with an emphasis on clean architecture
 - 🗄️ PostgreSQL database with Prisma ORM
 - 📊 Weekly and monthly work summaries
 - ⚙️ Configurable work schedules and timezone support
-- 🧹 Automatic monthly data retention purge
+- 🗄️ Full work history is kept (no automatic purge)
 - 🐳 Docker support for local development
 - 🚀 Deployable on Render
 
@@ -44,7 +44,7 @@ It was built as a backend-focused project with an emphasis on clean architecture
 - **Chol HaMoed hours** — set a reduced daily requirement for Chol HaMoed (Sukkot and Pesach) in `/settings_edit`. The bot recognizes those days automatically from the Hebrew calendar (Israeli schedule) and uses the reduced hours for required time, expected end time, balances and absence credits
 - **Summaries** — weekly and monthly balance views against your configured required hours
 - **Settings** — one-time `/setup`, then `/settings` and `/settings_edit` for daily hours, Chol HaMoed hours, workdays, and timezone
-- **Data retention** — daily records from past months are purged automatically; the current month plus a short trailing buffer is kept (see [Data Retention](#data-retention))
+- **Data retention** — all daily records are kept; the monthly purge is turned off (see [Data Retention](#data-retention))
 
 ## Commands
 
@@ -92,13 +92,9 @@ This is a personal, single-user bot: every update is checked against `OWNER_TELE
 
 ## Data Retention
 
-A background job (`backend/src/jobs/RecordRetentionJob.ts`) purges daily work records once they fall outside the retention window. It runs once on server startup and then every 24 hours, deleting any `daily_records` row dated before the cutoff, for every user.
+All daily records are kept. The server no longer starts the monthly purge job (`backend/src/jobs/RecordRetentionJob.ts`), so past months stay in the database and can be moved to the myHours app.
 
-- **The retention window is the current UTC month plus a trailing buffer** — the cutoff is the first day of the current UTC month, or 10 days before today when that reaches back into the previous month. The buffer keeps a week that straddles the month boundary intact, so the weekly summary (whose window is the Sun–Sat week containing today) never reads purged days as empty.
-- Records older than the cutoff are deleted and cannot be recovered.
-- The purge is idempotent: re-running it after a successful pass is a no-op.
-- A run failure is logged and swallowed; it does not crash the server, and the next scheduled run retries.
-- Weekly/monthly summaries generated before the purge reflect data that will no longer be queryable afterward.
+The job's code and tests are still in the repository, but nothing calls it.
 
 ## Tech Stack
 
@@ -125,7 +121,7 @@ WorkHours-Bot/
 │       ├── bot/             # Handlers, conversation flows, session store,
 │       │                    #   owner-only access middleware
 │       ├── constants/       # Time formats, timezones, edit actions, etc.
-│       ├── jobs/            # Scheduled background jobs (e.g. record retention purge)
+│       ├── jobs/            # Background jobs (record retention purge, currently not started)
 │       ├── lang/            # botLabels.json (English bot messages)
 │       ├── repositories/    # Data access layer (Prisma)
 │       ├── services/        # Business logic layer
